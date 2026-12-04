@@ -2,10 +2,10 @@
 Contributors: picocodes
 Tags: email, email customizer, email designer, email template, HTML emails
 Requires at least: 4.7
-Tested up to: 6.8
+Tested up to: 7.2
 Requires PHP: 5.6
-Version: 1.1.0
-Stable tag: 1.1.0
+Version: 1.2.0
+Stable tag: 1.2.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 Donate link: https://noptin.com/products/?utm_source=wp-repo&utm_medium=donate&utm_campaign=readme
@@ -57,6 +57,9 @@ There are a lot of ways to contribute this newsletter plugin:-
 5. The hero image email template
 
 == Changelog ==
+
+= 1.2.0 - 2026-12-04 =
+* Test on WordPress 7.2
 
 = 1.1.0 - 2025-06-09 =
 * Test on WordPress 6.8
