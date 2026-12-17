@@ -58,6 +58,7 @@ class Email_Customizer_Defaults {
 			'https://twitter.com'   => esc_url_raw( plugin_dir_url( __FILE__ ) . 'assets/twitter-black.png' ),
 			'https://facebook.com'  => esc_url_raw( plugin_dir_url( __FILE__ ) . 'assets/facebook-black.png' ),
 			'https://instagram.com' => esc_url_raw( plugin_dir_url( __FILE__ ) . 'assets/instagram-black.png' ),
+			'https://bsky.app'      => esc_url_raw( plugin_dir_url( __FILE__ ) . 'assets/bluesky-black.png' ),
 		);
 
 		$markup = array();
