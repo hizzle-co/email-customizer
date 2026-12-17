@@ -11,7 +11,6 @@ defined( 'ABSPATH' ) || exit;
  *
  */
 class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
-
 	/**
 	 * Class constructor.
 	 *
@@ -21,7 +20,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 
 		parent::__construct( $id );
 		$this->load_admin_hooks();
-
 	}
 
 	/**
@@ -43,8 +41,7 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 			add_action( 'customize_register', array( $this, 'register_partials' ) );
 			add_action( 'customize_controls_print_footer_scripts', array( $this, 'render_templates' ) );
 		}
-
-    }
+	}
 
 	/**
 	 * Links to the settings page.
@@ -60,7 +57,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 		);
 
 		return $actions;
-
 	}
 
 	/**
@@ -76,7 +72,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 			$this->get_customizer_url(),
 			null
 		);
-
 	}
 
 	/**
@@ -85,7 +80,8 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 	public function maybe_switch_template() {
 
 		if ( current_user_can( $this->get_capability() ) && isset( $_GET['email-customizer-switch-template'] ) ) {
-			$this->switch_template( sanitize_text_field( $_GET['email-customizer-switch-template'] ) );
+			check_admin_referer( 'email-customizer-switch-template' );
+			$this->switch_template( sanitize_key( wp_unslash( $_GET['email-customizer-switch-template'] ) ) );
 		}
 
 		// Redirect to welcome page.
@@ -98,26 +94,70 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 				update_option( 'email-customizer-redirected', '1' );
 
 				// Redirect to the welcome page.
-				$this->switch_template( 'default' );
-
+				if ( ! get_option( 'email_customizer', array() ) ) {
+					$this->switch_template( 'default' );
+				}
 			}
 		}
-
 	}
 
 	/**
-	 * Switches templates.
+	 * Saves the current design and restores the selected template's saved settings.
+	 *
+	 * @param string $template_name Template slug, or previous for an untracked design.
+	 * @return bool Whether the template was applied.
+	 */
+	public function apply_template( $template_name ) {
+		$templates = array( 'default', 'flat', 'dark', 'simple', 'hero_image' );
+		$state     = get_option( 'email_customizer_template_state', array() );
+		$state     = is_array( $state ) ? $state : array();
+		$saved     = isset( $state['settings'] ) && is_array( $state['settings'] ) ? $state['settings'] : array();
+		$current   = get_option( 'email_customizer', array() );
+		$current   = is_array( $current ) ? $current : array();
+		$active    = isset( $state['active'] ) && in_array( $state['active'], $templates, true ) ? $state['active'] : 'previous';
+
+		if ( ! in_array( $template_name, $templates, true ) && 'previous' !== $template_name ) {
+			return false;
+		}
+
+		// Older versions did not record template identity. Keep that design separately.
+		if ( ! empty( $current ) ) {
+			$saved[ $active ] = $current;
+		}
+
+		if ( isset( $saved[ $template_name ] ) && is_array( $saved[ $template_name ] ) ) {
+			$settings = $saved[ $template_name ];
+		} elseif ( 'previous' === $template_name ) {
+			return false;
+		} else {
+			$template = new Email_Customizer_Template( array() );
+			$method   = $template_name . '_template';
+			$settings = $template->$method();
+		}
+
+		update_option( 'email_customizer', $settings );
+		update_option(
+			'email_customizer_template_state',
+			array(
+				'active'   => $template_name,
+				'settings' => $saved,
+			),
+			false
+		);
+
+		return true;
+	}
+
+	/**
+	 * Switches templates and redirects to the customizer.
+	 *
+	 * @param string $template_name Template slug.
 	 */
 	public function switch_template( $template_name ) {
-		$template = new Email_Customizer_Template( array() );
-		$method   = sanitize_key( $template_name ) . '_template';
-
-		if ( is_callable( array( $template, $method ) ) ) {
-			update_option( 'email_customizer', $template->$method() );
+		if ( $this->apply_template( $template_name ) ) {
 			wp_safe_redirect( $this->get_customizer_url() );
 			exit;
 		}
-
 	}
 
 	/**
@@ -156,7 +196,7 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 		wp_enqueue_style( 'email_customizer_customize', plugin_dir_url( __FILE__ ) . 'assets/customizer-controls.css', array(), $version );
 
 		$version = filemtime( plugin_dir_path( __FILE__ ) . 'assets/customizer-controls.js' );
-		wp_enqueue_script( 'email_customizer_customize_controls', plugin_dir_url( __FILE__ ) . 'assets/customizer-controls.js', array( 'jquery' ), $version, true );
+		wp_enqueue_script( 'email_customizer_customize_controls', plugin_dir_url( __FILE__ ) . 'assets/customizer-controls.js', array( 'jquery', 'customize-controls' ), $version, true );
 
 		wp_localize_script(
 			'email_customizer_customize_controls',
@@ -164,10 +204,16 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 			array(
 				'changeTheme' => __( 'Change Template', 'email-customizer' ),
 				'close'       => __( 'Close', 'email-customizer' ),
-				'switcherURL' => add_query_arg( 'email-customizer-switch-template', '%template%', admin_url() ),
+				'switcherURL' => add_query_arg(
+					array(
+						'email-customizer-switch-template' => '%template%',
+						'_wpnonce'                         => wp_create_nonce( 'email-customizer-switch-template' ),
+					),
+					admin_url()
+				),
+				'saveError'   => __( 'Your changes could not be saved. Please try again before switching templates.', 'email-customizer' ),
 			)
 		);
-
 	}
 
 	/**
@@ -206,7 +252,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 				)
 			)
 		);
-
 	}
 
 	/**
@@ -246,7 +291,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 				)
 			)
 		);
-
 	}
 
 	/**
@@ -286,7 +330,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 				)
 			)
 		);
-
 	}
 
 	/**
@@ -326,7 +369,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 				)
 			)
 		);
-
 	}
 
 	/**
@@ -366,7 +408,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 				)
 			)
 		);
-
 	}
 
 	/**
@@ -471,7 +512,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 				)
 			)
 		);
-
 	}
 
 	/**
@@ -545,7 +585,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 			'email_customizer_general',
 			Email_Customizer_Defaults::bg_color()
 		);
-
 	}
 
 	/**
@@ -649,7 +688,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 			'email_customizer_header',
 			Email_Customizer_Defaults::header_link_color()
 		);
-
 	}
 
 	/**
@@ -719,7 +757,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 			'email_customizer_content',
 			Email_Customizer_Defaults::content_link_color()
 		);
-
 	}
 
 	/**
@@ -799,7 +836,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 			'email_customizer_footer',
 			Email_Customizer_Defaults::footer_link_color()
 		);
-
 	}
 
 	/**
@@ -870,7 +906,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 				'render_callback' => array( $this, 'render_partial' ),
 			)
 		);
-
 	}
 
 	/**
@@ -910,7 +945,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 
 		return strpos( $_POST['customized'], 'email_customizer' ) !== false;
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
-
 	}
 
 	/**
@@ -920,7 +954,6 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 	public function render_templates() {
 		require_once plugin_dir_path( __FILE__ ) . 'template/customizer-controls.php';
 	}
-
 }
 
 // Test Emails.

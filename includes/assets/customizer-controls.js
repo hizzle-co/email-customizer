@@ -1,18 +1,12 @@
 ( function( $ ) {
+	var switching = false;
 
-	// Loader.
-	var loader = '<span class="spinner" style="visibility: visible"></span>';
-
-	// Closes the theme switcher when the close button is clicked.
-	$( '.email-customizer-popup-close' ).on(
-		'click',
-		function() {
-			$( '.email-customizer-change-theme-popup' )
-				.removeClass( 'email-customizer-change-theme-popup-show' )
+	$( '.email-customizer-popup-close' ).on( 'click', function() {
+		if ( ! switching ) {
+			$( '.email-customizer-change-theme-popup' ).removeClass( 'email-customizer-change-theme-popup-show' );
 		}
-	);
+	} );
 
-	// Create the switch themes button...
 	$( '#customize-info .customize-help-toggle' )
 		.after( '<div style="text-align: right;"><button></button></div>' )
 		.next()
@@ -21,34 +15,53 @@
 		.attr( 'aria-label', email_customizer_i10n.changeTheme )
 		.attr( 'type', 'button' )
 		.addClass( 'button change-theme email-customizer-change-theme-button' )
-		.on(
-			'click',
-			function (e) {
-				e.preventDefault();
+		.on( 'click', function( e ) {
+			e.preventDefault();
+			$( '.email-customizer-change-theme-popup' ).addClass( 'email-customizer-change-theme-popup-show' );
+		} );
 
-				// Display the lightbox
-				$( '.email-customizer-change-theme-popup' ).addClass( 'email-customizer-change-theme-popup-show' );
-			}
-		);
+	$( '.email-customizer-change-theme-popup-submit' ).on( 'click', function( e ) {
+		e.preventDefault();
+		var api = wp.customize;
+		if ( switching || api.state( 'saving' ).get() ) {
+			return;
+		}
 
-		// Changes the template.
-		$( '.email-customizer-change-theme-popup-submit' ).on(
-			'click',
-			function( e ) {
-				e.preventDefault();
+		var popup = $( '.email-customizer-change-theme-popup' );
+		var template = popup.find( 'select' ).val();
+		var controls = popup.find( 'select, input' );
+		var error = popup.find( '.email-customizer-switch-error' );
+		error.prop( 'hidden', true );
+		controls.prop( 'disabled', true );
+		switching = true;
 
-				// Save changes.
-				$('#save').click();
+		/** Shows a save failure while keeping the current design available for retry. */
+		function saveFailed() {
+			switching = false;
+			controls.prop( 'disabled', false );
+			error.text( email_customizer_i10n.saveError ).prop( 'hidden', false );
+		}
 
-				// Get the template.
-				var template = $( '.email-customizer-change-theme-popup select' ).val()
+		/** Navigates only after settings are persisted, including pending changesets. */
+		function switchTemplate() {
+			window.location = email_customizer_i10n.switcherURL.replace( '%template%', encodeURIComponent( template ) );
+		}
 
-				// Display the loader.
-				$( '.email-customizer-change-theme-popup' ).html( loader )
+		if ( api.state( 'saved' ).get() && ! api.state( 'changesetStatus' ).get() ) {
+			switchTemplate();
+			return;
+		}
 
-				// Reload the page.
-				window.location = email_customizer_i10n.switcherURL.replace( '%template%', template )
-			}
-		);
-		
+		// The old save-button click raced the redirect and could lose recent edits.
+		api.previewer.save( { status: 'publish' } ).done( function( response ) {
+			// Let core finish updating dirty state before checking for edits made during save.
+			setTimeout( function() {
+				if ( response.changeset_status !== 'publish' || ! api.state( 'saved' ).get() ) {
+					saveFailed();
+					return;
+				}
+				switchTemplate();
+			}, 0 );
+		} ).fail( saveFailed );
+	} );
 } )( jQuery );
