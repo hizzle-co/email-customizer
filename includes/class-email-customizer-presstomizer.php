@@ -45,7 +45,20 @@ class Email_Customizer_Presstomizer {
 	 */
 	public function __construct( $id ) {
 		$this->id = sanitize_key( $id );
+		// Core creates Customizer components at plugins_loaded, before our init hook.
+		add_filter( 'customize_loaded_components', array( $this, 'filter_loaded_components' ), 999999 );
 		add_action( 'init', array( $this, 'set_up_custom_customizer' ) );
+	}
+
+	/**
+	 * Excludes theme components only while opening this email customizer instance.
+	 *
+	 * @param string[] $components Core Customizer components requested by WordPress.
+	 * @return string[] Components to load for the current request.
+	 */
+	public function filter_loaded_components( $components ) {
+		// is_customize_preview() is not set until after the manager loads components.
+		return isset( $_GET[ $this->id ] ) ? array() : $components;
 	}
 
 	/**
@@ -64,8 +77,7 @@ class Email_Customizer_Presstomizer {
 		add_filter( 'customize_panel_active', array( $this, 'remove_third_party_panels' ), 999999, 2 );
 		add_filter( 'customize_control_active', array( $this, 'remove_third_party_controls' ), 999999, 2 );
 
-		// Do not load core components.
-		add_filter( 'customize_loaded_components', '__return_empty_array', 999999 );
+		// Do not load theme-specific settings.
 		add_filter( 'astra_customizer_configurations', '__return_empty_array', 999999 );
 
 		if ( class_exists( 'Astra_Customizer' ) ) {
