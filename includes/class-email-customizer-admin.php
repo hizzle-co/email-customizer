@@ -948,6 +948,57 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 	}
 
 	/**
+	 * Returns read-only previews using the same saved settings as template switching.
+	 *
+	 * @return array Template labels, selection state, and sandboxed preview documents.
+	 */
+	public function get_template_choices() {
+		$labels = array(
+			'default'    => __( 'Default', 'email-customizer' ),
+			'flat'       => __( 'Flat', 'email-customizer' ),
+			'dark'       => __( 'Dark', 'email-customizer' ),
+			'simple'     => __( 'Simple', 'email-customizer' ),
+			'hero_image' => __( 'Hero image', 'email-customizer' ),
+		);
+
+		$state   = get_option( 'email_customizer_template_state', array() );
+		$state   = is_array( $state ) ? $state : array();
+		$saved   = isset( $state['settings'] ) && is_array( $state['settings'] ) ? $state['settings'] : array();
+		$current = $this->get_options();
+		$active  = isset( $state['active'] ) && isset( $labels[ $state['active'] ] ) ? $state['active'] : 'previous';
+
+		// Published edits to the current template are newer than its archived snapshot.
+		if ( ! empty( $current ) ) {
+			$saved[ $active ] = $current;
+		}
+
+		if ( isset( $saved['previous'] ) && is_array( $saved['previous'] ) ) {
+			$labels['previous'] = __( 'Previous design', 'email-customizer' );
+		}
+
+		if ( empty( $current ) && 'previous' === $active ) {
+			$active = 'default';
+		}
+
+		$defaults = new Email_Customizer_Template( array() );
+		$choices  = array();
+		foreach ( $labels as $slug => $label ) {
+			$has_saved = isset( $saved[ $slug ] ) && is_array( $saved[ $slug ] );
+			$method    = $slug . '_template';
+			$settings  = $has_saved ? $saved[ $slug ] : $defaults->$method();
+			$preview   = new Email_Customizer_Template( $settings, true );
+
+			$choices[ $slug ] = array(
+				'label'   => $label,
+				'active'  => $slug === $active,
+				'saved'   => $has_saved,
+				'preview' => $preview->get_thumbnail_html(),
+			);
+		}
+		return $choices;
+	}
+
+	/**
 	 * Displays control templates.
 	 *
 	 */
