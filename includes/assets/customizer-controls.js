@@ -1,10 +1,40 @@
 ( function( $ ) {
 	var switching = false;
+	var opener;
+
+	/** Closes the chooser and returns keyboard focus to the opening button. */
+	function closeGallery() {
+		if ( switching ) {
+			return;
+		}
+		$( '.email-customizer-change-theme-popup' ).removeClass( 'email-customizer-change-theme-popup-show' );
+		if ( opener ) {
+			opener.focus();
+		}
+	}
+
+	$( '.email-customizer-change-theme-popup' ).on( 'keydown', function( e ) {
+		if ( e.key === 'Escape' ) {
+			e.preventDefault();
+			closeGallery();
+		} else if ( e.key === 'Tab' ) {
+			var controls = $( this ).find( 'button:enabled, input:checked:enabled' );
+			var first = controls[ 0 ];
+			var last = controls[ controls.length - 1 ];
+			if ( ! first ) {
+				e.preventDefault();
+			} else if ( e.shiftKey && e.target === first ) {
+				e.preventDefault();
+				last.focus();
+			} else if ( ! e.shiftKey && e.target === last ) {
+				e.preventDefault();
+				first.focus();
+			}
+		}
+	} );
 
 	$( '.email-customizer-popup-close' ).on( 'click', function() {
-		if ( ! switching ) {
-			$( '.email-customizer-change-theme-popup' ).removeClass( 'email-customizer-change-theme-popup-show' );
-		}
+		closeGallery();
 	} );
 
 	$( '#customize-info .customize-help-toggle' )
@@ -17,7 +47,10 @@
 		.addClass( 'button change-theme email-customizer-change-theme-button' )
 		.on( 'click', function( e ) {
 			e.preventDefault();
-			$( '.email-customizer-change-theme-popup' ).addClass( 'email-customizer-change-theme-popup-show' );
+			opener = this;
+			var popup = $( '.email-customizer-change-theme-popup' );
+			popup.addClass( 'email-customizer-change-theme-popup-show' );
+			popup.find( 'input:checked' ).trigger( 'focus' );
 		} );
 
 	$( '.email-customizer-change-theme-popup-submit' ).on( 'click', function( e ) {
@@ -28,8 +61,8 @@
 		}
 
 		var popup = $( '.email-customizer-change-theme-popup' );
-		var template = popup.find( 'select' ).val();
-		var controls = popup.find( 'select, input' );
+		var template = popup.find( 'input[name="email-customizer-template"]:checked' ).val();
+		var controls = popup.find( 'input, button' );
 		var error = popup.find( '.email-customizer-switch-error' );
 		error.prop( 'hidden', true );
 		controls.prop( 'disabled', true );

@@ -1,38 +1,40 @@
 <?php
-$template_state = get_option( 'email_customizer_template_state', array() );
-$template_state = is_array( $template_state ) ? $template_state : array();
-$active_template = isset( $template_state['active'] ) ? $template_state['active'] : 'previous';
-$has_previous_design = isset( $template_state['settings']['previous'] ) || ( 'previous' === $active_template && $this->get_options() );
+/** Template gallery with sandboxed previews of the designs that will be applied. */
+$template_choices = $this->get_template_choices();
 ?>
-<div class="email-customizer-change-theme-popup">
-
-	<div>
-
-		<label style="display: block;">
-
-			<div>
-				<strong><?php esc_html_e( 'Select Template', 'email-customizer' ); ?></strong>
-			</div> 
-
-			<select class="regular-text">
-				<option value="default" <?php selected( $active_template, 'default' ); ?>><?php esc_html_e( 'Default', 'email-customizer' ); ?></option>
-				<option value="flat" <?php selected( $active_template, 'flat' ); ?>><?php esc_html_e( 'Flat', 'email-customizer' ); ?></option>
-				<option value="dark" <?php selected( $active_template, 'dark' ); ?>><?php esc_html_e( 'Dark', 'email-customizer' ); ?></option>
-				<option value="simple" <?php selected( $active_template, 'simple' ); ?>><?php esc_html_e( 'Simple', 'email-customizer' ); ?></option>
-				<option value="hero_image" <?php selected( $active_template, 'hero_image' ); ?>><?php esc_html_e( 'Hero Image', 'email-customizer' ); ?></option>
-				<?php if ( $has_previous_design ) : ?>
-					<option value="previous" <?php selected( $active_template, 'previous' ); ?>><?php esc_html_e( 'Previous design', 'email-customizer' ); ?></option>
-				<?php endif; ?>
-			</select>
-
-		</label>
-
-		<p><?php esc_html_e( 'Your changes will be saved before switching. Return to a template to restore its saved design.', 'email-customizer' ); ?></p>
-		<p class="email-customizer-switch-error" role="alert" hidden></p>
-		<input type="submit" class="button button-primary email-customizer-change-theme-popup-submit" value="<?php esc_attr_e( 'Use Template', 'email-customizer' ); ?>" style="margin-top: 10px;">
+<div class="email-customizer-change-theme-popup" role="dialog" aria-modal="true" aria-labelledby="email-customizer-gallery-title" aria-describedby="email-customizer-gallery-help">
+	<div class="email-customizer-template-gallery">
+		<header class="email-customizer-gallery-header">
+			<h2 id="email-customizer-gallery-title"><?php esc_html_e( 'Choose a template', 'email-customizer' ); ?></h2>
+			<button type="button" class="button email-customizer-popup-close" aria-label="Close template chooser">
+				<span class="dashicons dashicons-no-alt" aria-hidden="true"></span>
+			</button>
+		</header>
+		<p id="email-customizer-gallery-help"><?php esc_html_e( 'Your changes will be saved before switching. Return to a template to restore its saved design.', 'email-customizer' ); ?></p>
+		<fieldset class="email-customizer-template-grid">
+			<legend class="screen-reader-text"><?php esc_html_e( 'Email template', 'email-customizer' ); ?></legend>
+			<?php foreach ( $template_choices as $slug => $choice ) : ?>
+				<label class="email-customizer-template-card">
+					<input type="radio" name="email-customizer-template" value="<?php echo esc_attr( $slug ); ?>" <?php checked( $choice['active'] ); ?>>
+					<span class="email-customizer-template-card-body">
+						<span class="email-customizer-template-preview" aria-hidden="true">
+							<iframe title="<?php echo esc_attr( $choice['label'] ); ?>" srcdoc="<?php echo esc_attr( $choice['preview'] ); ?>" sandbox="" tabindex="-1" loading="lazy"></iframe>
+						</span>
+						<span class="email-customizer-template-caption">
+							<strong><?php echo esc_html( $choice['label'] ); ?></strong>
+							<?php if ( $choice['active'] ) : ?>
+								<span><?php esc_html_e( 'Current template', 'email-customizer' ); ?></span>
+							<?php elseif ( $choice['saved'] ) : ?>
+								<span><?php esc_html_e( 'Saved design', 'email-customizer' ); ?></span>
+							<?php endif; ?>
+						</span>
+					</span>
+				</label>
+			<?php endforeach; ?>
+		</fieldset>
+		<footer class="email-customizer-gallery-footer">
+			<p class="email-customizer-switch-error" role="alert" hidden></p>
+			<button type="button" class="button button-primary email-customizer-change-theme-popup-submit"><?php esc_html_e( 'Use template', 'email-customizer' ); ?></button>
+		</footer>
 	</div>
-
-	<span class="email-customizer-popup-close">
-		<span class="dashicons dashicons-no" title="<?php esc_attr_e( 'Close', 'email-customizer' ); ?>" style="font-size: 2.5em;cursor: pointer"></span>
-	</span>
 </div>

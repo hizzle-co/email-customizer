@@ -83,4 +83,111 @@ class Test_Email_Customizer_Template_Switch extends WP_UnitTestCase {
 		$this->assertTrue( $this->admin->apply_template( 'previous' ) );
 		$this->assertSame( array( 'header_1' => 'Keep me' ), get_option( 'email_customizer' ) );
 	}
+
+	/** Previews use current and archived settings without writing or switching designs. */
+	public function test_gallery_previews_saved_designs_without_mutating_options() {
+		$this->admin->apply_template( 'dark' );
+		$dark = get_option( 'email_customizer' );
+		$dark['header_1'] = 'Archived dark design';
+		update_option( 'email_customizer', $dark );
+		$this->admin->apply_template( 'flat' );
+		$current = get_option( 'email_customizer' );
+		$current['header_1'] = 'Latest published design';
+		update_option( 'email_customizer', $current );
+		$state = get_option( 'email_customizer_template_state' );
+		$choices = $this->admin->get_template_choices();
+		$this->assertCount( 5, $choices );
+		$this->assertStringContainsString( 'Archived dark design', $choices['dark']['preview'] );
+		$this->assertStringContainsString( 'Latest published design', $choices['flat']['preview'] );
+		$this->assertTrue( $choices['flat']['active'] );
+		$this->assertTrue( $choices['dark']['saved'] );
+		$this->assertStringContainsString( 'zuzzana.jpg', $choices['hero_image']['preview'] );
+		$this->assertSame( $current, get_option( 'email_customizer' ) );
+		$this->assertSame( $state, get_option( 'email_customizer_template_state' ) );
+	}
+
+	/** Legacy designs have a selectable preview and all previews remain sandboxed. */
+	public function test_gallery_renders_legacy_design_and_accessible_selection() {
+		update_option( 'email_customizer', array( 'header_1' => 'Existing custom header' ) );
+		$choices = $this->admin->get_template_choices();
+		$this->assertCount( 6, $choices );
+		$this->assertTrue( $choices['previous']['active'] );
+		$this->assertStringContainsString( 'Existing custom header', $choices['previous']['preview'] );
+		ob_start();
+		$this->admin->render_templates();
+		$html = ob_get_clean();
+		$this->assertSame( 6, substr_count( $html, 'type="radio"' ) );
+		$this->assertSame( 6, substr_count( $html, 'sandbox=""' ) );
+		$this->assertStringContainsString( 'role="dialog"', $html );
+		$this->assertSame( 1, preg_match( '/name="email-customizer-template" value="previous"\s+checked=/', $html ) );
+		if ( getenv( 'EMAIL_CUSTOMIZER_GALLERY_FIXTURE' ) ) {
+			file_put_contents( getenv( 'EMAIL_CUSTOMIZER_GALLERY_FIXTURE' ), $html );
+		}
+	}
+
+	/** Component filtering must run during manager construction, before init. */
+	public function test_email_customizer_does_not_initialize_theme_components() {
+		require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
+		$id = 'email_customizer_component_test';
+		$instance = new Email_Customizer_Presstomizer( $id );
+		$_GET[ $id ] = '1';
+		try {
+			$manager = new WP_Customize_Manager();
+			$this->assertNull( $manager->nav_menus );
+			$this->assertNull( $manager->widgets );
+			$this->assertInstanceOf( 'WP_Customize_Selective_Refresh', $manager->selective_refresh );
+		} finally {
+			unset( $_GET[ $id ] );
+			remove_filter( 'customize_loaded_components', array( $instance, 'filter_loaded_components' ), 999999 );
+			remove_action( 'init', array( $instance, 'set_up_custom_customizer' ) );
+		}
+	}
+
+	/** Regular theme customization must retain menus, widgets, and other components. */
+	public function test_regular_customizer_keeps_core_components() {
+		require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
+		$instance = new Email_Customizer_Presstomizer( 'email_customizer_component_test' );
+		try {
+			$components = array( 'nav_menus', 'widgets', 'other' );
+			$this->assertSame( $components, $instance->filter_loaded_components( $components ) );
+			$manager = new WP_Customize_Manager();
+			$this->assertInstanceOf( 'WP_Customize_Nav_Menus', $manager->nav_menus );
+			$this->assertInstanceOf( 'WP_Customize_Widgets', $manager->widgets );
+		} finally {
+			remove_filter( 'customize_loaded_components', array( $instance, 'filter_loaded_components' ), 999999 );
+			remove_action( 'init', array( $instance, 'set_up_custom_customizer' ) );
+		}
+	}
+
+
+	/** Gallery thumbnails must not execute wp_head/wp_footer in Customizer requests. */
+	public function test_thumbnails_exclude_live_preview_hooks() {
+		require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
+		$previous_manager = isset( $GLOBALS['wp_customize'] ) ? $GLOBALS['wp_customize'] : null;
+		$manager = new WP_Customize_Manager();
+		$GLOBALS['wp_customize'] = $manager;
+		$manager->start_previewing_theme();
+		$head_calls = 0;
+		$footer_calls = 0;
+		$head = static function () use ( &$head_calls ) { ++$head_calls; };
+		$footer = static function () use ( &$footer_calls ) { ++$footer_calls; };
+		add_action( 'wp_head', $head );
+		add_action( 'wp_footer', $footer );
+		try {
+			$this->assertTrue( is_customize_preview() );
+			$template = new Email_Customizer_Template( array(), true );
+			$html = $template->get_thumbnail_html();
+			$this->assertStringContainsString( '<html', $html );
+			$this->assertStringNotContainsString( '<script', $html );
+			$this->assertSame( 0, $head_calls );
+			$this->assertSame( 0, $footer_calls );
+			$this->assertFalse( $template->is_thumbnail );
+		} finally {
+			remove_action( 'wp_head', $head );
+			remove_action( 'wp_footer', $footer );
+			$manager->stop_previewing_theme();
+			$GLOBALS['wp_customize'] = $previous_manager;
+		}
+	}
+
 }

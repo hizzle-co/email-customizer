@@ -43,7 +43,7 @@ test.complete();
 assert.equal(test.window.location, '/switch?template=dark');
 test = scenario(); test.click(); test.fail();
 assert.equal(test.window.location, '', 'save failure must prevent navigation');
-assert.equal(test.props['select, input:disabled'], false);
+assert.equal(test.props['input, button:disabled'], false);
 assert.equal(test.props['.email-customizer-switch-error:hidden'], false);
 test.click(); assert.equal(test.saves(), 2, 'failed saves can be retried');
 test = scenario(); test.click(); test.complete();
