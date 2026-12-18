@@ -24,7 +24,7 @@ $footer_family  = empty( $footer_family ) ? 'Arial, Helvetica, sans-serif' : $fo
 	<meta name="format-detection" content="telephone=no">
 	<meta name="x-apple-disable-message-reformatting">
     <title><?php echo esc_html( get_bloginfo( 'name' ) ); ?></title>
-	<?php if ( is_customize_preview() ) : ?>
+	<?php if ( ! $this->is_thumbnail && is_customize_preview() ) : ?>
 		<?php do_action( 'wp_head' ); ?>
 	<?php endif; ?>
 
@@ -38,7 +38,7 @@ $footer_family  = empty( $footer_family ) ? 'Arial, Helvetica, sans-serif' : $fo
             -ms-text-size-adjust: 100%;
 			font-family: Arial, Helvetica, sans-serif;
 
-			<?php if ( is_customize_preview() ) : ?>
+			<?php if ( ! $this->is_thumbnail && is_customize_preview() ) : ?>
 				min-height: 100vh;
 			<?php endif; ?>
 		}

@@ -18,6 +18,13 @@ class Email_Customizer_Template {
 	public $args = array();
 
 	/**
+	 * Whether the renderer is producing a passive gallery thumbnail.
+	 *
+	 * @var bool
+	 */
+	public $is_thumbnail = false;
+
+	/**
 	 * Class constructor.
 	 *
 	 * @param array $args Template args.
@@ -105,6 +112,22 @@ class Email_Customizer_Template {
 		ob_start();
 		$this->render();
 		return ob_get_clean();
+	}
+
+	/**
+	 * Renders an email thumbnail without the live preview's page scripts and hooks.
+	 *
+	 * @return string Standalone HTML for a sandboxed gallery frame.
+	 */
+	public function get_thumbnail_html() {
+		$was_thumbnail = $this->is_thumbnail;
+
+		$this->is_thumbnail = true;
+		try {
+			return $this->get_html();
+		} finally {
+			$this->is_thumbnail = $was_thumbnail;
+		}
 	}
 
 	/**

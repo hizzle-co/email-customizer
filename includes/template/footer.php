@@ -12,7 +12,7 @@
 			&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;
 			&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; </div>
 
-		<?php if ( is_customize_preview() ) : ?>
+		<?php if ( ! $this->is_thumbnail && is_customize_preview() ) : ?>
 			<?php do_action( 'wp_footer' ); ?>
 		<?php endif; ?>
 
