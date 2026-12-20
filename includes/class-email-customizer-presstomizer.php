@@ -201,7 +201,6 @@ class Email_Customizer_Presstomizer {
 			$this->display_frontend();
 			exit;
 		}
-
 	}
 
 	/**
@@ -229,7 +228,6 @@ class Email_Customizer_Presstomizer {
 			),
 			wp_customize_url()
 		);
-
 	}
 
 	/**
@@ -278,7 +276,30 @@ class Email_Customizer_Presstomizer {
 				$this->id,
 			)
 		);
+	}
 
+	/**
+	 * Identifies WordPress JavaScript assets without using concatenation internals.
+	 *
+	 * @param string|bool $src Registered script source URL, or false for an alias.
+	 * @return bool Whether the source is in this site's core JavaScript directories.
+	 */
+	public function is_core_script( $src ) {
+		if ( ! is_string( $src ) || '' === $src ) {
+			return false;
+		}
+
+		// WP_Scripts::in_default_dir() was deprecated with concatenation in WP 7.2.
+		// Match both core's relative registrations and absolute URLs for this site.
+		$directories = array( '/' . WPINC . '/js/', '/wp-admin/js/', includes_url( 'js/' ), admin_url( 'js/' ) );
+		$src         = preg_replace( '#^https?:#i', '', $src );
+		foreach ( $directories as $directory ) {
+			$directory = preg_replace( '#^https?:#i', '', $directory );
+			if ( 0 === strpos( $src, $directory ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -292,24 +313,21 @@ class Email_Customizer_Presstomizer {
 		$exceptions = $this->get_allowed_scripts();
 
 		if ( is_object( $wp_scripts ) && isset( $wp_scripts->queue ) && is_array( $wp_scripts->queue ) ) {
-
 			foreach ( $wp_scripts->queue as $handle ) {
 				$src = isset( $wp_scripts->registered[ $handle ] ) ? $wp_scripts->registered[ $handle ]->src : '';
-				if ( ! in_array( $handle, $exceptions, true ) && ! $wp_scripts->in_default_dir( $src ) && ! $this->is_built_in( $handle ) ) {
+				if ( ! in_array( $handle, $exceptions, true ) && ! $this->is_core_script( $src ) && ! $this->is_built_in( $handle ) ) {
 					wp_dequeue_script( $handle );
 				}
 			}
 		}
 
 		if ( is_object( $wp_styles ) && isset( $wp_styles->queue ) && is_array( $wp_styles->queue ) ) {
-
 			foreach ( $wp_styles->queue as $handle ) {
 				if ( ! in_array( $handle, $exceptions, true ) && ! $this->is_built_in( $handle ) ) {
 					wp_dequeue_style( $handle );
 				}
 			}
 		}
-
 	}
 
 	/**
@@ -331,7 +349,6 @@ class Email_Customizer_Presstomizer {
 		}
 
 		return in_array( $class_name, array( 'QM_Collector_Assets_Scripts', 'QM_Collector_Assets_Styles', 'QM_Dispatcher_Html' ), true );
-
 	}
 
 	/**
@@ -381,7 +398,6 @@ class Email_Customizer_Presstomizer {
 		foreach ( $wp_filter['wp_head'] as $priority => $handles ) {
 			$wp_filter['wp_head'][ $priority ] = $this->remove_action_handles( $handles, $action_exceptions ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		}
-
 	}
 
 	/**
@@ -403,7 +419,6 @@ class Email_Customizer_Presstomizer {
 		foreach ( $wp_filter['wp_footer'] as $priority => $handles ) {
 			$wp_filter['wp_footer'][ $priority ] = $this->remove_action_handles( $handles, $action_exceptions ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		}
-
 	}
 
 	/**
@@ -423,5 +438,4 @@ class Email_Customizer_Presstomizer {
 	public function customizer_preview_scripts() {
 		do_action( "presstomizer_{$this->id}_enqueue_preview_scripts" );
 	}
-
 }
