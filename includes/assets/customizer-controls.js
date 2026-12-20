@@ -2,6 +2,9 @@
 	var switching = false;
 	var opener;
 
+	// Keep support navigation outside the email document so it remains clickable.
+	$( '.email-customizer-sidebar-actions' ).appendTo( '#customize-theme-controls' ).prop( 'hidden', false );
+
 	/** Closes the chooser and returns keyboard focus to the opening button. */
 	function closeGallery() {
 		if ( switching ) {
@@ -18,7 +21,7 @@
 			e.preventDefault();
 			closeGallery();
 		} else if ( e.key === 'Tab' ) {
-			var controls = $( this ).find( 'button:enabled, input:checked:enabled' );
+			var controls = $( this ).find( 'button:enabled, input:checked:enabled, a[href]' );
 			var first = controls[ 0 ];
 			var last = controls[ controls.length - 1 ];
 			if ( ! first ) {
