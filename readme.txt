@@ -1,4 +1,4 @@
-=== WP Email Customizer – HTML Email Templates ===
+=== WP Email Customizer – Send Beautiful HTML Emails ===
 Contributors: picocodes
 Tags: email customizer, email templates, html email, woocommerce, email
 Requires at least: 4.7
@@ -10,13 +10,32 @@ License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 Donate link: https://noptin.com/products/?utm_source=wp-repo&utm_medium=donate&utm_campaign=readme
 
-Easily replace the plain text WordPress emails with beautiful HTML emails that match your brand colors. All without writing a single line of code.
+Send beautiful HTML emails in WordPress instead of plain text emails. Customize your emails to match your brand without writing a single line of code.
 
 == Description ==
 
-WP Email Customizer is a free WordPress email customizer from the Noptin Team. Add your logo, colors, typography, and footer to password reset emails, new account notifications, and other plain text WordPress emails. Choose from 8 HTML email templates and preview designs before applying them.
+WP Email Customizer is a free WordPress plugin that automatically converts plain text WordPress emails into beautifully formatted HTML emails without writing any code.
 
-Give your website's notifications a consistent look without building an email layout from scratch. Open **Appearance > Email Customizer** to edit your design with a live preview.
+WordPress sends emails in plain text by default. With WP Email Customizer, you can send branded HTML emails using 8 free, customizable email templates without modifying your theme, editing functions.php, or writing custom PHP code.
+
+Customize WordPress password reset emails, new user registration emails, account notifications, and other compatible transactional emails sent through the WordPress `wp_mail()` function.
+
+Add your logo, brand colors, fonts, header, footer, and social media links using a visual email customizer with a live preview. You can also customize WooCommerce emails to match your website's branding.
+
+**Why use WP Email Customizer?**
+
+* Automatically convert plain text WordPress emails to HTML.
+* Send branded HTML emails without coding.
+* Choose from 8 free HTML email templates.
+* Customize default WordPress notification emails.
+* Add your company logo, colors, and typography.
+* Preview email designs before publishing.
+* Customize WooCommerce email headers and footers.
+* Add custom HTML and CSS for advanced email styling.
+
+Simply install and activate WP Email Customizer, then open **Appearance > Email Customizer** to choose a template and customize your WordPress emails.
+
+WP Email Customizer is developed by the Noptin Team and is free to use without installing Noptin.
 
 = Brand the emails your website already sends =
 
@@ -49,6 +68,35 @@ When you apply another template, WP Email Customizer saves your current changes.
 WP Email Customizer includes optional WooCommerce email styling. With WooCommerce active, enable **General > Style WooCommerce Emails** in the customizer to use your chosen header and footer around WooCommerce email content.
 
 This gives your store notifications and WordPress system emails a shared visual identity. WooCommerce continues to generate the order details and message content.
+
+= How to send HTML emails in WordPress without coding =
+
+By default, WordPress sends plain text emails through its wp_mail() function. To automatically send branded HTML emails without writing PHP code, use the free WP Email Customizer plugin.
+
+1. Install and activate WP Email Customizer.
+2. Go to **Appearance > Email Customizer** in your WordPress dashboard.
+3. Choose one of the 8 HTML email templates.
+4. Customize your logo, colors, fonts, header, and footer.
+5. Click **Publish** to save your email design.
+
+Compatible WordPress emails will automatically use your selected HTML email template, including password reset emails and new user notifications.
+
+You do not need to modify your theme, edit functions.php, or manually set the wp_mail_content_type filter.
+
+= Which WordPress emails can you customize? =
+
+WP Email Customizer automatically styles compatible plain text transactional emails sent through WordPress, including:
+
+* WordPress password reset emails.
+* New user registration emails.
+* New account notifications.
+* WordPress admin notifications sent through wp_mail().
+* Compatible third-party plugin notifications.
+* WooCommerce transactional emails when the WooCommerce integration is enabled.
+
+The plugin preserves the original email content while adding a consistent HTML email design.
+
+Existing complete HTML emails retain their original layout by default, helping avoid unnecessary changes to emails that are already styled.
 
 = Help and support =
 
@@ -112,6 +160,11 @@ WP Email Customizer changes email presentation. Delivery still depends on your W
 = Will the preview look identical in every email app? =
 
 Email apps handle fonts, CSS, images, and dark mode differently. Use the browser preview to choose a design, then check an actual notification in the email apps your audience uses.
+
+= How do I send HTML emails in WordPress? =
+WordPress sends plain text emails by default. You can send branded HTML emails automatically using WP Email Customizer, a free WordPress plugin that wraps compatible wp_mail() messages in customizable HTML email templates.
+
+Install the plugin, go to **Appearance > Email Customizer**, choose a template, and publish your design. No PHP or HTML coding is required.
 
 = Where can I report a bug or contribute? =
 
