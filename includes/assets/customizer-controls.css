@@ -1,6 +1,6 @@
 #customize-control-email_customizer_custom_css textarea,
 #customize-control-email_customizer_custom_css .CodeMirror {
-    height: calc(100vh - 185px);
+	height: calc(100vh - 185px);
 }
 
 .customize-control-color .iris-square {
@@ -16,9 +16,9 @@
 }
 
 .email-customizer-change-theme-button {
-    position: absolute;
-    right: 6px;
-    top: 10px;
+	position: absolute;
+	right: 6px;
+	top: 10px;
 }
 
 .email-customizer-change-theme-popup {
@@ -55,13 +55,29 @@
 	line-height: 1.4;
 }
 
-.email-customizer-popup-close.button {
-	display: flex;
+.email-customizer-gallery-header .email-customizer-popup-close.button {
+	box-sizing: border-box;
+	display: inline-flex;
+	flex: 0 0 36px;
 	align-items: center;
 	justify-content: center;
 	width: 36px;
+	min-width: 36px;
 	height: 36px;
+	min-height: 36px;
+	margin: 0;
 	padding: 0;
+	line-height: 1;
+}
+
+.email-customizer-popup-close.button .dashicons {
+	display: block;
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	padding: 0;
+	font-size: 20px;
+	line-height: 20px;
 }
 
 #email-customizer-gallery-help {
@@ -88,7 +104,7 @@
 	cursor: pointer;
 }
 
-.email-customizer-template-card > input {
+.email-customizer-template-card>input {
 	position: absolute;
 	z-index: 1;
 	bottom: 23px;
@@ -108,12 +124,12 @@
 	border-color: #8c8f94;
 }
 
-.email-customizer-template-card > input:checked + .email-customizer-template-card-body {
+.email-customizer-template-card>input:checked+.email-customizer-template-card-body {
 	border-color: #fb1a62;
 	box-shadow: 0 0 0 1px #fb1a62;
 }
 
-.email-customizer-template-card > input:focus-visible + .email-customizer-template-card-body {
+.email-customizer-template-card>input:focus-visible+.email-customizer-template-card-body {
 	outline: 3px solid #1d2327;
 	outline-offset: 4px;
 }
@@ -151,7 +167,7 @@
 	font-size: 14px;
 }
 
-.email-customizer-template-caption > span {
+.email-customizer-template-caption>span {
 	color: #646970;
 	font-size: 12px;
 }
