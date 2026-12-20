@@ -23,7 +23,7 @@ class Test_Email_Customizer_Template_Switch extends WP_UnitTestCase {
 	/** Every preset retains its own colors, HTML, logo, CSS, and empty values. */
 	public function test_each_template_restores_its_saved_settings() {
 		$designs = array();
-		foreach ( array( 'default', 'flat', 'dark', 'simple', 'hero_image' ) as $slug ) {
+		foreach ( array_keys( Email_Customizer_Template::get_template_labels() ) as $slug ) {
 			$this->assertTrue( $this->admin->apply_template( $slug ) );
 			$settings = get_option( 'email_customizer' );
 			$settings['header_2'] = '<a href="https://bsky.app/profile/example.test">Bluesky</a>' . $slug;
@@ -96,7 +96,7 @@ class Test_Email_Customizer_Template_Switch extends WP_UnitTestCase {
 		update_option( 'email_customizer', $current );
 		$state = get_option( 'email_customizer_template_state' );
 		$choices = $this->admin->get_template_choices();
-		$this->assertCount( 5, $choices );
+		$this->assertCount( 8, $choices );
 		$this->assertStringContainsString( 'Archived dark design', $choices['dark']['preview'] );
 		$this->assertStringContainsString( 'Latest published design', $choices['flat']['preview'] );
 		$this->assertTrue( $choices['flat']['active'] );
@@ -110,14 +110,14 @@ class Test_Email_Customizer_Template_Switch extends WP_UnitTestCase {
 	public function test_gallery_renders_legacy_design_and_accessible_selection() {
 		update_option( 'email_customizer', array( 'header_1' => 'Existing custom header' ) );
 		$choices = $this->admin->get_template_choices();
-		$this->assertCount( 6, $choices );
+		$this->assertCount( 9, $choices );
 		$this->assertTrue( $choices['previous']['active'] );
 		$this->assertStringContainsString( 'Existing custom header', $choices['previous']['preview'] );
 		ob_start();
 		$this->admin->render_templates();
 		$html = ob_get_clean();
-		$this->assertSame( 6, substr_count( $html, 'type="radio"' ) );
-		$this->assertSame( 6, substr_count( $html, 'sandbox=""' ) );
+		$this->assertSame( 9, substr_count( $html, 'type="radio"' ) );
+		$this->assertSame( 9, substr_count( $html, 'sandbox=""' ) );
 		$this->assertStringContainsString( 'role="dialog"', $html );
 		$this->assertSame( 1, preg_match( '/name="email-customizer-template" value="previous"\s+checked=/', $html ) );
 		if ( getenv( 'EMAIL_CUSTOMIZER_GALLERY_FIXTURE' ) ) {
@@ -187,6 +187,54 @@ class Test_Email_Customizer_Template_Switch extends WP_UnitTestCase {
 			remove_action( 'wp_footer', $footer );
 			$manager->stop_previewing_theme();
 			$GLOBALS['wp_customize'] = $previous_manager;
+		}
+	}
+
+	/** Core scripts and explicit exceptions survive cleanup; third-party assets do not. */
+	public function test_script_cleanup_avoids_deprecated_directory_check() {
+		$instance = new Email_Customizer_Presstomizer( 'email_customizer_asset_test' );
+		$previous_scripts = isset( $GLOBALS['wp_scripts'] ) ? $GLOBALS['wp_scripts'] : null;
+		$previous_styles = isset( $GLOBALS['wp_styles'] ) ? $GLOBALS['wp_styles'] : null;
+		$scripts = new WP_Scripts();
+		$GLOBALS['wp_scripts'] = $scripts;
+		$GLOBALS['wp_styles'] = new WP_Styles();
+		$deprecated = array();
+		/** Records deprecated function calls during asset cleanup. */
+		$record_deprecation = static function ( $function ) use ( &$deprecated ) { $deprecated[] = $function; };
+		add_action( 'deprecated_function_run', $record_deprecation );
+		try {
+			$sources = array(
+				'core-relative' => '/' . WPINC . '/js/example.js',
+				'core-admin' => '/wp-admin/js/example.js',
+				'core-absolute' => includes_url( 'js/example.js' ),
+				'core-protocol-relative' => preg_replace( '#^https?:#', '', admin_url( 'js/example.js' ) ),
+				'query-monitor' => 'https://external.example.test/plugin.js',
+				'email_customizer_asset_test-preview' => plugins_url( 'example.js' ),
+				'customize-example' => plugins_url( 'customize-example.js' ),
+				'plugin-example' => plugins_url( 'example.js' ),
+				'theme-example' => content_url( 'themes/example/script.js' ),
+				'external-example' => 'https://external.example.test/' . WPINC . '/js/example.js',
+			);
+			foreach ( $sources as $handle => $src ) {
+				$scripts->add( $handle, $src );
+				$scripts->enqueue( $handle );
+			}
+			$instance->remove_external_scripts();
+			foreach ( array_slice( array_keys( $sources ), 0, 7 ) as $handle ) {
+				$this->assertContains( $handle, $scripts->queue );
+			}
+			foreach ( array( 'plugin-example', 'theme-example', 'external-example' ) as $handle ) {
+				$this->assertNotContains( $handle, $scripts->queue );
+			}
+			$this->assertSame( array(), $deprecated );
+			$this->assertFalse( $instance->is_core_script( false ) );
+			$this->assertFalse( $instance->is_core_script( '/wp-includes/js-other/example.js' ) );
+		} finally {
+			remove_action( 'deprecated_function_run', $record_deprecation );
+			$GLOBALS['wp_scripts'] = $previous_scripts;
+			$GLOBALS['wp_styles'] = $previous_styles;
+			remove_filter( 'customize_loaded_components', array( $instance, 'filter_loaded_components' ), 999999 );
+			remove_action( 'init', array( $instance, 'set_up_custom_customizer' ) );
 		}
 	}
 

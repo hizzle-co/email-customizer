@@ -42,7 +42,6 @@ class Email_Customizer_Template {
 		$this->args = array_merge( $this->default_template(), $args );
 		$this->args = apply_filters( 'email_customizer_template_args', $this->args );
 		$this->args = $this->prepare_args( $this->args );
-
 	}
 
 	/**
@@ -70,7 +69,6 @@ class Email_Customizer_Template {
 		include $path . 'header.php';
 		include $path . 'heading.php';
 		include $path . 'content-top.php';
-
 	}
 
 	/**
@@ -101,7 +99,6 @@ class Email_Customizer_Template {
 		include $path . 'content.php';
 		include $path . 'bottom.php';
 		include $path . 'footer.php';
-
 	}
 
 	/**
@@ -210,7 +207,6 @@ class Email_Customizer_Template {
 			'content'            => Email_Customizer_Defaults::default_content(),
 			'preview_text'       => '',
 		);
-
 	}
 
 	/**
@@ -248,7 +244,6 @@ class Email_Customizer_Template {
 			'content'            => Email_Customizer_Defaults::default_content(),
 			'preview_text'       => '',
 		);
-
 	}
 
 	/**
@@ -286,7 +281,6 @@ class Email_Customizer_Template {
 			'content'            => Email_Customizer_Defaults::default_content(),
 			'preview_text'       => '',
 		);
-
 	}
 
 	/**
@@ -324,7 +318,6 @@ class Email_Customizer_Template {
 			'content'            => Email_Customizer_Defaults::default_content(),
 			'preview_text'       => '',
 		);
-
 	}
 
 	/**
@@ -362,7 +355,102 @@ class Email_Customizer_Template {
 			'content'            => Email_Customizer_Defaults::default_content(),
 			'preview_text'       => '',
 		);
-
 	}
 
+	/**
+	 * Returns the shared preset catalog for the gallery and template switching.
+	 *
+	 * @return array Template slugs mapped to their translated labels.
+	 */
+	public static function get_template_labels() {
+		return array(
+			'default'    => __( 'Default', 'email-customizer' ),
+			'flat'       => __( 'Flat', 'email-customizer' ),
+			'dark'       => __( 'Dark', 'email-customizer' ),
+			'simple'     => __( 'Simple', 'email-customizer' ),
+			'hero_image' => __( 'Hero image', 'email-customizer' ),
+			'newsletter' => __( 'Newsletter', 'email-customizer' ),
+			'ocean'      => __( 'Ocean', 'email-customizer' ),
+			'minimal'    => __( 'Minimal', 'email-customizer' ),
+		);
+	}
+
+	/**
+	 * Returns a serif newsletter with a warm paper background and green masthead.
+	 *
+	 * @return array Template settings.
+	 */
+	public function newsletter_template() {
+		return array_merge(
+			$this->default_template(),
+			array(
+				'bg_color'           => '#f4f1e8',
+				'header_bg'          => '#f4f1e8',
+				'header_text_color'  => '#234d3c',
+				'heading_family'     => 'Georgia, Times New Roman, serif',
+				'header_font_size'   => '24px',
+				'content_family'     => 'Georgia, Times New Roman, serif',
+				'content_font_size'  => '17px',
+				'content_text_color' => '#30362f',
+				'footer_bg'          => '#f4f1e8',
+				'footer_text_color'  => '#596254',
+				'custom_css'         => Email_Customizer_Defaults::additional_css() . '
+.components__header .components__inner { border-bottom: 3px solid #234d3c; }
+.content { line-height: 1.7; }',
+			)
+		);
+	}
+
+	/**
+	 * Returns a blue design with a navy header and white content card.
+	 *
+	 * @return array Template settings.
+	 */
+	public function ocean_template() {
+		return array_merge(
+			$this->default_template(),
+			array(
+				'bg_color'           => '#eaf3f8',
+				'header_bg'          => '#163b56',
+				'header_text_color'  => '#ffffff',
+				'header_link_color'  => '#ffffff',
+				'header_2'           => str_ireplace( 'black', 'white', Email_Customizer_Defaults::header_2() ),
+				'header_font_size'   => '22px',
+				'content_text_color' => '#243746',
+				'footer_bg'          => '#eaf3f8',
+				'footer_text_color'  => '#48677c',
+				'footer_link_color'  => '#245879',
+				'custom_css'         => Email_Customizer_Defaults::additional_css() . '
+.components__header .components__inner { border-bottom: 4px solid #39a3c7; }
+.content { line-height: 1.6; }',
+			)
+		);
+	}
+
+	/**
+	 * Returns a quiet, compact white design with subtle dividers.
+	 *
+	 * @return array Template settings.
+	 */
+	public function minimal_template() {
+		return array_merge(
+			$this->default_template(),
+			array(
+				'bg_color'           => '#ffffff',
+				'container_width'    => '560px',
+				'header_left_width'  => '360px',
+				'spacing'            => '0px',
+				'header_font_size'   => '18px',
+				'content_font_size'  => '15px',
+				'content_text_color' => '#333333',
+				'footer_bg'          => '#ffffff',
+				'footer_text_color'  => '#646970',
+				'custom_css'         => Email_Customizer_Defaults::additional_css() . '
+.components__header .components__inner { border-bottom: 1px solid #dcdcde; padding: 20px 24px; }
+.content { padding: 24px; line-height: 1.6; }
+.components__footer .components__inner { border-top: 1px solid #dcdcde; padding: 20px 24px; }
+.components__inner .footer-1, .components__inner .footer-2 { text-align: left; }',
+			)
+		);
+	}
 }

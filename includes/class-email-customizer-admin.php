@@ -108,7 +108,7 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 	 * @return bool Whether the template was applied.
 	 */
 	public function apply_template( $template_name ) {
-		$templates = array( 'default', 'flat', 'dark', 'simple', 'hero_image' );
+		$templates = array_keys( Email_Customizer_Template::get_template_labels() );
 		$state     = get_option( 'email_customizer_template_state', array() );
 		$state     = is_array( $state ) ? $state : array();
 		$saved     = isset( $state['settings'] ) && is_array( $state['settings'] ) ? $state['settings'] : array();
@@ -953,13 +953,7 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 	 * @return array Template labels, selection state, and sandboxed preview documents.
 	 */
 	public function get_template_choices() {
-		$labels = array(
-			'default'    => __( 'Default', 'email-customizer' ),
-			'flat'       => __( 'Flat', 'email-customizer' ),
-			'dark'       => __( 'Dark', 'email-customizer' ),
-			'simple'     => __( 'Simple', 'email-customizer' ),
-			'hero_image' => __( 'Hero image', 'email-customizer' ),
-		);
+		$labels = Email_Customizer_Template::get_template_labels();
 
 		$state   = get_option( 'email_customizer_template_state', array() );
 		$state   = is_array( $state ) ? $state : array();
