@@ -344,8 +344,21 @@ class Email_Customizer_Defaults {
 			<li>{{DAY}}</li>
 		</ul>';
 
-		$content .= '<a href="https://github.com/hizzle-co/email-customizer/issues/new/choose">' . __( 'You are welcome to report bugs and request features via GitHub.', 'email-customizer' ) . '</a>';
 		return $content;
 	}
 
+	/**
+	 * Returns neutral placeholder copy for standalone template previews.
+	 *
+	 * @return string Sample email HTML, never persisted as campaign content.
+	 */
+	public static function preview_content() {
+		return '<h1>Lorem ipsum dolor sit amet</h1>
+			<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+			<p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+			<h2>Consectetur adipiscing elit</h2>
+			<p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+			<ul><li>Sed ut perspiciatis unde omnis iste natus.</li><li>At vero eos et accusamus et iusto odio.</li><li>Nam libero tempore, cum soluta nobis est.</li></ul>
+			<p>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>';
+	}
 }

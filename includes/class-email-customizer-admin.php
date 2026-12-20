@@ -31,6 +31,7 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 		add_filter( 'plugin_action_links_email-customizer/email-customizer.php', array( $this, 'link_to_settings' ) );
 		add_action( 'admin_menu', array( $this, 'display_customizer_link' ) );
 		add_action( 'admin_init', array( $this, 'maybe_switch_template' ) );
+		add_action( 'admin_post_email_customizer_preview', array( $this, 'preview_template' ) );
 
 		if ( isset( $_GET[ $this->id ] ) || $this->is_autosaving() ) {
 			add_action( 'customize_register', array( $this, 'add_general_panel' ) );
@@ -78,6 +79,10 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 	 * Handles $_GET requests to switch templates.
 	 */
 	public function maybe_switch_template() {
+		// A read-only preview must not initialize or replace saved designs.
+		if ( isset( $_GET['action'] ) && 'email_customizer_preview' === $_GET['action'] ) {
+			return;
+		}
 
 		if ( current_user_can( $this->get_capability() ) && isset( $_GET['email-customizer-switch-template'] ) ) {
 			check_admin_referer( 'email-customizer-switch-template' );
@@ -948,11 +953,11 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 	}
 
 	/**
-	 * Returns read-only previews using the same saved settings as template switching.
+	 * Returns the saved settings and selection state for each available design.
 	 *
-	 * @return array Template labels, selection state, and sandboxed preview documents.
+	 * @return array Template labels, selection state, and settings.
 	 */
-	public function get_template_choices() {
+	public function get_template_designs() {
 		$labels = Email_Customizer_Template::get_template_labels();
 
 		$state   = get_option( 'email_customizer_template_state', array() );
@@ -980,16 +985,79 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 			$has_saved = isset( $saved[ $slug ] ) && is_array( $saved[ $slug ] );
 			$method    = $slug . '_template';
 			$settings  = $has_saved ? $saved[ $slug ] : $defaults->$method();
-			$preview   = new Email_Customizer_Template( $settings, true );
 
 			$choices[ $slug ] = array(
-				'label'   => $label,
-				'active'  => $slug === $active,
-				'saved'   => $has_saved,
-				'preview' => $preview->get_thumbnail_html(),
+				'label'    => $label,
+				'active'   => $slug === $active,
+				'saved'    => $has_saved,
+				'settings' => $settings,
 			);
 		}
 		return $choices;
+	}
+
+	/**
+	 * Returns thumbnails and new-tab preview links for the template gallery.
+	 *
+	 * @return array Template choices with passive thumbnails and preview URLs.
+	 */
+	public function get_template_choices() {
+		$choices = $this->get_template_designs();
+		foreach ( $choices as $slug => &$choice ) {
+			$template              = new Email_Customizer_Template( $choice['settings'], true );
+			$choice['preview']     = $template->get_thumbnail_html();
+			$choice['preview_url'] = add_query_arg(
+				array(
+					'action'   => 'email_customizer_preview',
+					'template' => $slug,
+					'_wpnonce' => wp_create_nonce( 'email-customizer-preview-' . $slug ),
+				),
+				admin_url( 'admin-post.php' )
+			);
+			unset( $choice['settings'] );
+		}
+		unset( $choice );
+		return $choices;
+	}
+
+	/**
+	 * Builds a full-size preview with placeholder content without changing settings.
+	 *
+	 * @param string $slug Template slug, including previous for a legacy design.
+	 * @return string|false Standalone email HTML, or false for an unavailable design.
+	 */
+	public function get_template_preview_html( $slug ) {
+		$designs = $this->get_template_designs();
+		if ( ! isset( $designs[ $slug ] ) ) {
+			return false;
+		}
+		$settings            = $designs[ $slug ]['settings'];
+		$settings['content'] = Email_Customizer_Defaults::preview_content();
+		$template            = new Email_Customizer_Template( $settings );
+		return $template->get_thumbnail_html();
+	}
+
+	/**
+	 * Serves an authenticated, read-only template preview in a separate browser tab.
+	 *
+	 * @return void
+	 */
+	public function preview_template() {
+		if ( ! current_user_can( $this->get_capability() ) ) {
+			wp_die( esc_html__( 'You do not have permission to preview email templates.', 'email-customizer' ), '', array( 'response' => 403 ) );
+		}
+
+		$slug = isset( $_GET['template'] ) && is_string( $_GET['template'] ) ? sanitize_key( wp_unslash( $_GET['template'] ) ) : '';
+		check_admin_referer( 'email-customizer-preview-' . $slug );
+		$html = $this->get_template_preview_html( $slug );
+		if ( false === $html ) {
+			wp_die( esc_html__( 'This template is not available.', 'email-customizer' ), '', array( 'response' => 404 ) );
+		}
+		nocache_headers();
+		header( 'Content-Type: text/html; charset=' . get_option( 'blog_charset' ) );
+		// The shared email renderer escapes the settings and produces the full document.
+		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		exit;
 	}
 
 	/**
