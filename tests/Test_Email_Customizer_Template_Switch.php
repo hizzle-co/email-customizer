@@ -119,6 +119,8 @@ class Test_Email_Customizer_Template_Switch extends WP_UnitTestCase {
 		$this->assertSame( 9, substr_count( $html, 'type="radio"' ) );
 		$this->assertSame( 9, substr_count( $html, 'sandbox=""' ) );
 		$this->assertStringContainsString( 'role="dialog"', $html );
+		$this->assertStringContainsString( 'https://support.noptin.com/help/3264571567', $html );
+		$this->assertSame( 9, substr_count( $html, 'class="button email-customizer-template-preview-link"' ) );
 		$this->assertSame( 1, preg_match( '/name="email-customizer-template" value="previous"\s+checked=/', $html ) );
 		if ( getenv( 'EMAIL_CUSTOMIZER_GALLERY_FIXTURE' ) ) {
 			file_put_contents( getenv( 'EMAIL_CUSTOMIZER_GALLERY_FIXTURE' ), $html );
@@ -236,6 +238,65 @@ class Test_Email_Customizer_Template_Switch extends WP_UnitTestCase {
 			remove_filter( 'customize_loaded_components', array( $instance, 'filter_loaded_components' ), 999999 );
 			remove_action( 'init', array( $instance, 'set_up_custom_customizer' ) );
 		}
+	}
+
+	/** Full-size previews replace saved body content with lorem ipsum and keep designs intact. */
+	public function test_full_size_previews_are_read_only_and_use_placeholder_content() {
+		$this->admin->apply_template( 'ocean' );
+		$settings = get_option( 'email_customizer' );
+		$settings['header_1'] = 'My saved ocean header';
+		$settings['content'] = 'Private saved body content';
+		update_option( 'email_customizer', $settings );
+		$state = get_option( 'email_customizer_template_state' );
+		foreach ( Email_Customizer_Template::get_template_labels() as $slug => $label ) {
+			$html = $this->admin->get_template_preview_html( $slug );
+			$this->assertStringContainsString( 'Lorem ipsum dolor sit amet', $html );
+			$this->assertStringNotContainsString( 'Private saved body content', $html );
+			$this->assertStringNotContainsString( '<script', $html );
+		}
+		$this->assertStringContainsString( 'My saved ocean header', $this->admin->get_template_preview_html( 'ocean' ) );
+		$this->assertFalse( $this->admin->get_template_preview_html( 'unknown' ) );
+		$this->assertFalse( $this->admin->get_template_preview_html( 'previous' ) );
+		$this->assertSame( $settings, get_option( 'email_customizer' ) );
+		$this->assertSame( $state, get_option( 'email_customizer_template_state' ) );
+	}
+
+	/** Each new-tab URL targets the authenticated preview action and binds its template nonce. */
+	public function test_preview_urls_are_signed_for_the_selected_template() {
+		foreach ( $this->admin->get_template_choices() as $slug => $choice ) {
+			parse_str( wp_parse_url( $choice['preview_url'], PHP_URL_QUERY ), $query );
+			$this->assertSame( 'email_customizer_preview', $query['action'] );
+			$this->assertSame( $slug, $query['template'] );
+			$this->assertNotFalse( wp_verify_nonce( $query['_wpnonce'], 'email-customizer-preview-' . $slug ) );
+		}
+	}
+
+	/** Preview requests must not initialize the active design on first use. */
+	public function test_preview_request_does_not_initialize_saved_settings() {
+		delete_option( 'email-customizer-redirected' );
+		$previous_get = $_GET;
+		$_GET['action'] = 'email_customizer_preview';
+		try {
+			$this->admin->maybe_switch_template();
+			$this->assertFalse( get_option( 'email_customizer' ) );
+			$this->assertFalse( get_option( 'email_customizer_template_state' ) );
+			$this->assertFalse( get_option( 'email-customizer-redirected' ) );
+		} finally {
+			$_GET = $previous_get;
+		}
+	}
+
+	/** Visitors without Customizer permission cannot access template previews. */
+	public function test_preview_requires_customizer_permission() {
+		wp_set_current_user( 0 );
+		$this->expectException( 'WPDieException' );
+		$this->admin->preview_template();
+	}
+
+	/** Bug reports belong in sidebar navigation rather than the sample email. */
+	public function test_sample_email_has_no_bug_report_prompt() {
+		$this->assertStringNotContainsString( 'github.com', Email_Customizer_Defaults::default_content() );
+		$this->assertStringNotContainsString( 'report bugs', Email_Customizer_Defaults::default_content() );
 	}
 
 }

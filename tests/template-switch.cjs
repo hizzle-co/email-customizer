@@ -11,7 +11,7 @@ function scenario(overrides = {}) {
 	let resolve, reject, saves = 0;
 	const element = (selector) => ({
 		on(event, handler) { handlers[selector] = handler; return this; },
-		after() { return this; }, next() { return this; }, find(child) { return element(child); },
+		appendTo() { return this; }, after() { return this; }, next() { return this; }, find(child) { return element(child); },
 		text() { return this; }, attr() { return this; }, addClass() { return this; }, removeClass() { return this; },
 		prop(key, value) { props[`${selector}:${key}`] = value; return this; }, val() { return 'dark'; },
 	});
