@@ -50,11 +50,16 @@ There are a lot of ways to contribute this newsletter plugin:-
 * Give us a [5* rating](https://wordpress.org/support/plugin/email-customizer/reviews/?filter=5) on WordPress.
 
 == Screenshots ==
-1. The default email template
-2. The email template switcher
-3. The Flat email template
-4. The Dark email template
-5. The hero image email template
+1. Default email template
+2. Flat email template
+3. Dark email template
+4. Simple email template
+5. Hero image email template
+6. Newsletter email template
+7. Ocean email template
+8. Minimal email template.
+9. Email template picker.
+10. HTML email customizer.
 
 == Changelog ==
 
